@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, Download } from 'lucide-react';
-
-const MERIDIAN_LOGO_SRC = '/src/assets/images/meridian_logo_icon_1796030468343.jpg';
+import MERIDIAN_LOGO_SRC from '../assets/images/meridian_logo_icon_1796030468343.jpg';
 
 interface TopBarProps {
   fileName: string | null;
