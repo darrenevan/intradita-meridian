@@ -12,10 +12,7 @@ import {
   ParsedSalesDataset,
   ProductMergeGroup,
 } from './types/sales';
-import {
-  createSampleDataset,
-  downloadSampleExcelTemplate,
-} from './utils/sampleData';
+import { createSampleDataset } from './utils/sampleData';
 import {
   applyProductMerges,
   buildMonthlySplitFromFixedColumns,
@@ -477,31 +474,6 @@ export default function App() {
         onTriggerUpload={triggerUpload}
         onOpenExport={() => setExportModalOpen(true)}
       />
-
-      {/* Quiet Sample Data Notice */}
-      {dataset?.isSample && (
-        <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-          <span>
-            Showing sample data in your input schema (Col B: DD/MM/YYYY Date, D: Customer, E: Consignee, F: Barcode, G+H: Product &amp; Packing, I: Qty, M: Port). Click any monthly number to inspect source rows.
-          </span>
-          <div className="flex items-center gap-4 shrink-0">
-            <button
-              type="button"
-              onClick={downloadSampleExcelTemplate}
-              className="text-slate-600 hover:text-slate-900 whitespace-nowrap"
-            >
-              Download sample .xlsx
-            </button>
-            <button
-              type="button"
-              onClick={triggerUpload}
-              className="font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
-            >
-              Upload your file →
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Upload Error Alert */}
       {uploadError && (

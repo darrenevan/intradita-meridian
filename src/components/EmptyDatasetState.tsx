@@ -1,6 +1,5 @@
 import React from 'react';
 import { Upload, FileSpreadsheet } from 'lucide-react';
-import { downloadSampleExcelTemplate } from '../utils/sampleData';
 
 interface EmptyDatasetStateProps {
   title?: string;
@@ -43,14 +42,6 @@ export const EmptyDatasetState: React.FC<EmptyDatasetStateProps> = ({
           className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
         >
           Load Sample Dataset
-        </button>
-
-        <button
-          type="button"
-          onClick={downloadSampleExcelTemplate}
-          className="px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-        >
-          Download .xlsx Template
         </button>
       </div>
     </div>

@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { ParsedSalesDataset, ParsedSheetRow, RawCellInfo } from '../types/sales';
 
 interface SampleLineSpec {
@@ -326,27 +325,4 @@ export function createSampleDataset(): ParsedSalesDataset {
     },
     isSample: true,
   };
-}
-
-export function downloadSampleExcelTemplate(): void {
-  const aoa = generateSampleRawAoA();
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [
-    { wch: 11 },
-    { wch: 18 },
-    { wch: 11 },
-    { wch: 26 },
-    { wch: 28 },
-    { wch: 16 },
-    { wch: 36 },
-    { wch: 24 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 10 },
-    { wch: 10 },
-    { wch: 18 },
-  ];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
-  XLSX.writeFile(wb, 'Sales_Input_Template.xlsx');
 }
