@@ -39,7 +39,10 @@ function getPriorityExportColors(
  * D: Priority
  * E: Barcode
  * F: Product Full Name (Col G + Col H)
- * G+: Filtered Month columns (sum of Col I)
+ * G: Last Price Offered (most recent from input Col J)
+ * H: Currency (from input Col L)
+ * I: Date Offered (DD/MM/YYYY from input Col B of last price offered)
+ * J+: Filtered Month columns (sum of Col I)
  * Last: Monthly Average Ordered (rounded up to nearest 1)
  */
 export function buildOutputMatrix(
@@ -55,6 +58,9 @@ export function buildOutputMatrix(
     'Priority',
     'Barcode',
     'Product Full Name',
+    'Last Price Offered',
+    'Currency',
+    'Date Offered',
     ...selectedMonths.map((m) => m.label),
     'Monthly Average Ordered',
   ];
@@ -72,6 +78,9 @@ export function buildOutputMatrix(
         : '',
       row.barcode,
       row.productFullName,
+      row.lastUnitPrice !== null ? row.lastUnitPrice : '',
+      row.currency,
+      row.dateOffered,
       ...selectedMonths.map((m) => {
         const q = row.monthlyQty[m.key] ?? 0;
         return q > 0 ? q : '';
@@ -81,6 +90,14 @@ export function buildOutputMatrix(
   });
 
   return [headers, ...dataRows];
+}
+
+function getColumnAlignment(colIdx: number): 'left' | 'center' | 'right' {
+  if (colIdx === 7) return 'center'; // Currency
+  if (colIdx === 3 || colIdx === 4 || colIdx === 6 || colIdx >= 8) {
+    return 'right'; // Priority, Barcode, Last Price Offered, Date Offered, Months, Monthly Avg
+  }
+  return 'left';
 }
 
 export function exportToExcelWorkbook(
@@ -102,13 +119,12 @@ export function exportToExcelWorkbook(
     if (!ws[addr]) {
       ws[addr] = { t: 's', v: '' };
     }
-    const isRightAligned = c === 3 || c === 4 || c >= 6;
     const headerFill = c === lastColIdx ? '1E40AF' : '1D4ED8';
     (ws[addr] as Record<string, unknown>).s = {
       fill: { patternType: 'solid', fgColor: { rgb: headerFill } },
       font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
       alignment: {
-        horizontal: isRightAligned ? 'right' : 'left',
+        horizontal: getColumnAlignment(c),
         vertical: 'center',
       },
       border: {
@@ -120,7 +136,7 @@ export function exportToExcelWorkbook(
     };
   }
 
-  // Style every data row (rows 1..N) including blank month cells so row color is continuous
+  // Style every data row (rows 1..N) including blank cells so row color is continuous
   for (let i = 0; i < rows.length; i++) {
     const r = i + 1;
     const row = rows[i];
@@ -134,7 +150,6 @@ export function exportToExcelWorkbook(
       if (!ws[addr]) {
         ws[addr] = { t: 's', v: '' };
       }
-      const isRightAligned = c === 3 || c === 4 || c >= 6;
       const isAvgCol = c === lastColIdx;
       const cellStyle: Record<string, unknown> = {
         font: {
@@ -144,7 +159,7 @@ export function exportToExcelWorkbook(
           color: { rgb: '0F172A' },
         },
         alignment: {
-          horizontal: isRightAligned ? 'right' : 'left',
+          horizontal: getColumnAlignment(c),
           vertical: 'center',
         },
         border: {
@@ -154,6 +169,10 @@ export function exportToExcelWorkbook(
           right: { style: 'thin', color: { rgb: borderHex } },
         },
       };
+
+      if (c === 6 && row.lastUnitPrice !== null) {
+        cellStyle.numFmt = '#,##0.00';
+      }
 
       if (colorCodeEnabled && fillHex !== 'FFFFFF') {
         cellStyle.fill = { patternType: 'solid', fgColor: { rgb: fillHex } };
@@ -170,6 +189,9 @@ export function exportToExcelWorkbook(
     { wch: 9 }, // D: Priority (-10%)
     { wch: 14 }, // E: Barcode (+proportional)
     { wch: 74 }, // F: Product Full Name (+28)
+    { wch: 16 }, // G: Last Price Offered
+    { wch: 10 }, // H: Currency
+    { wch: 14 }, // I: Date Offered
     ...selectedMonths.map(() => ({ wch: 15 })),
     { wch: 22 }, // Last: Monthly Average Ordered
   ];
@@ -227,7 +249,7 @@ function buildStyledHtmlTable(
   const headerCells = headers
     .map((h, c) => {
       const bg = c === lastColIdx ? '#1E40AF' : '#1D4ED8';
-      const align = c === 3 || c === 4 || c >= 6 ? 'right' : 'left';
+      const align = getColumnAlignment(c);
       return `<th style="background-color:${bg};color:#FFFFFF;font-weight:bold;text-align:${align};border:1px solid #3B82F6;padding:4px 8px;">${escapeHtml(h)}</th>`;
     })
     .join('');
@@ -245,9 +267,16 @@ function buildStyledHtmlTable(
           : '';
       const tds = cells
         .map((cell, c) => {
-          const align = c === 3 || c === 4 || c >= 6 ? 'right' : 'left';
+          const align = getColumnAlignment(c);
           const weight = c === lastColIdx ? 'font-weight:bold;' : '';
-          return `<td style="${bgStyle}color:#0F172A;${weight}text-align:${align};border:1px solid #${borderHex};padding:4px 8px;">${escapeHtml(cell)}</td>`;
+          const display =
+            c === 6 && typeof cell === 'number'
+              ? cell.toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 4,
+                })
+              : cell;
+          return `<td style="${bgStyle}color:#0F172A;${weight}text-align:${align};border:1px solid #${borderHex};padding:4px 8px;">${escapeHtml(display)}</td>`;
         })
         .join('');
       return `<tr>${tds}</tr>`;

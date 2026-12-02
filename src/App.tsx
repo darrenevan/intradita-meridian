@@ -177,6 +177,14 @@ export default function App() {
         cmp = a.barcode.localeCompare(b.barcode, undefined, { numeric: true });
       } else if (sortKey === 'productFullName') {
         cmp = a.productFullName.localeCompare(b.productFullName);
+      } else if (sortKey === 'lastUnitPrice') {
+        const pa = a.lastUnitPrice ?? -1;
+        const pb = b.lastUnitPrice ?? -1;
+        cmp = pa - pb;
+      } else if (sortKey === 'currency') {
+        cmp = a.currency.localeCompare(b.currency);
+      } else if (sortKey === 'dateOffered') {
+        cmp = (a.lastPriceDateISO ?? '').localeCompare(b.lastPriceDateISO ?? '');
       } else if (sortKey === 'monthlyAverage') {
         const avgA = computeRoundedUpMonthlyAvg(a.monthlyQty, effectiveSelectedMonthKeys);
         const avgB = computeRoundedUpMonthlyAvg(b.monthlyQty, effectiveSelectedMonthKeys);
@@ -199,7 +207,8 @@ export default function App() {
         key === 'port' ||
         key === 'priority' ||
         key === 'barcode' ||
-        key === 'productFullName'
+        key === 'productFullName' ||
+        key === 'currency'
       ) {
         setSortDir('asc');
       } else {
@@ -457,7 +466,7 @@ export default function App() {
               Drop Excel or CSV file to build Monthly Analysis Table
             </div>
             <div className="text-xs text-slate-500 mt-1">
-              Reads fixed columns B (DD/MM/YYYY), D, E, F, G, H, I, J, M · Nothing is stored
+              Reads fixed columns B (DD/MM/YYYY), D, E, F, G, H, I, J, L, M · Nothing is stored
             </div>
           </div>
         </div>
@@ -506,7 +515,7 @@ export default function App() {
         ) : !dataset ? (
           <EmptyDatasetState
             title="Upload your sales Excel file"
-            description="Drop an Excel (.xlsx, .xls) or CSV file anywhere on this page using your fixed column format (B: DD/MM/YYYY Date, D: Customer, E: Consignee, F: Barcode, G: Product Name, H: SKU Packing, I: Qty, J: Unit Price, M: Destination). One-off analysis—nothing is stored."
+            description="Drop an Excel (.xlsx, .xls) or CSV file anywhere on this page using your fixed column format (B: DD/MM/YYYY Date, D: Customer, E: Consignee, F: Barcode, G: Product Name, H: SKU Packing, I: Qty, J: Unit Price, L: Currency, M: Port). One-off analysis—nothing is stored."
             primaryActionLabel="Upload Excel File"
             onTriggerUpload={triggerUpload}
             onLoadSample={handleLoadSample}

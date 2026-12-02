@@ -38,6 +38,7 @@ export interface ContributingTransaction {
   dateFormatNote: string;
   qty: number;
   unitPrice: number | null;
+  currency?: string;
   destination: string;
   isHiddenInExcel: boolean;
   sourceBarcode?: string;
@@ -74,8 +75,14 @@ export interface OutputTableRow {
   priority: string; // Suggested or manually assigned: "", "1", "2", "3"
   barcode: string;
   productFullName: string; // Concatenation of input Column G + Column H
-  /** Retained from input column J for future expansion */
+  /** Most recent unit price from input Column J */
   lastUnitPrice: number | null;
+  /** Currency from input Column L (most recent priced transaction, or latest non-empty) */
+  currency: string;
+  /** ISO date (YYYY-MM-DD) of the most recent price offered (for chronological sorting) */
+  lastPriceDateISO: string | null;
+  /** Formatted DD/MM/YYYY date of the most recent price offered (from input Column B) */
+  dateOffered: string;
   monthlyQty: Record<string, number>;
   /** Exact source Excel rows contributing to each month cell */
   monthlyTransactions: Record<string, ContributingTransaction[]>;

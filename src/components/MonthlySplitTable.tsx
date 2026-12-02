@@ -26,6 +26,9 @@ export type SortKey =
   | 'priority'
   | 'barcode'
   | 'productFullName'
+  | 'lastUnitPrice'
+  | 'currency'
+  | 'dateOffered'
   | 'monthlyAverage'
   | string;
 
@@ -106,6 +109,14 @@ function getPriorityRowClasses(priority: string, colorCodeEnabled: boolean): {
     stickyBg: 'bg-white group-hover:bg-slate-50',
     borderColor: 'border-slate-200',
   };
+}
+
+function formatPriceOffered(price: number | null): string {
+  if (price === null) return '';
+  return price.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
 }
 
 export const MonthlySplitTable: React.FC<MonthlySplitTableProps> = ({
@@ -451,7 +462,7 @@ export const MonthlySplitTable: React.FC<MonthlySplitTableProps> = ({
                     </button>
                   </th>
 
-                  {/* Col E: Product Full Name (expanded by +214px to 520px) */}
+                  {/* Col F: Product Full Name (expanded by +214px to 520px) */}
                   <th className="w-[520px] px-3 py-2.5 border-r border-blue-600/80 whitespace-nowrap">
                     <button
                       type="button"
@@ -463,7 +474,52 @@ export const MonthlySplitTable: React.FC<MonthlySplitTableProps> = ({
                     </button>
                   </th>
 
-                  {/* Col F onwards: Filtered Month Columns */}
+                  {/* Col G: Last Price Offered (most recent from input Col J) */}
+                  <th
+                    className="w-[126px] px-2.5 py-2.5 border-r border-blue-600/80 text-right whitespace-nowrap"
+                    title="Most recent unit price available from input Column J"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSort('lastUnitPrice')}
+                      className="w-full inline-flex items-center justify-end gap-1 hover:text-blue-100 whitespace-nowrap"
+                    >
+                      <span>Last Price Offered</span>
+                      {renderSortIcon('lastUnitPrice')}
+                    </button>
+                  </th>
+
+                  {/* Col H: Currency (from input Col L) */}
+                  <th
+                    className="w-[84px] px-2 py-2.5 border-r border-blue-600/80 text-center whitespace-nowrap"
+                    title="Currency from input Column L"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSort('currency')}
+                      className="w-full inline-flex items-center justify-center gap-1 hover:text-blue-100 whitespace-nowrap"
+                    >
+                      <span>Currency</span>
+                      {renderSortIcon('currency')}
+                    </button>
+                  </th>
+
+                  {/* Col I: Date Offered (DD/MM/YYYY from input Col B of most recent price) */}
+                  <th
+                    className="w-[106px] px-2.5 py-2.5 border-r border-blue-600/80 text-right whitespace-nowrap"
+                    title="Date of last price offered (DD/MM/YYYY from input Column B)"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSort('dateOffered')}
+                      className="w-full inline-flex items-center justify-end gap-1 hover:text-blue-100 whitespace-nowrap"
+                    >
+                      <span>Date Offered</span>
+                      {renderSortIcon('dateOffered')}
+                    </button>
+                  </th>
+
+                  {/* Col J onwards: Filtered Month Columns */}
                   {visibleMonths.map((m) => (
                     <th
                       key={m.key}
@@ -602,7 +658,35 @@ export const MonthlySplitTable: React.FC<MonthlySplitTableProps> = ({
                         </div>
                       </td>
 
-                      {/* F+: Monthly Sum of Column I (click to inspect source Excel rows) */}
+                      {/* G: Last Price Offered */}
+                      <td
+                        className={`w-[126px] min-w-[126px] max-w-[126px] px-2.5 py-1.5 border-r ${tone.borderColor} font-mono tabular-nums text-right text-slate-900 whitespace-nowrap`}
+                        title={
+                          row.lastUnitPrice !== null
+                            ? `${formatPriceOffered(row.lastUnitPrice)}${row.currency ? ` ${row.currency}` : ''}`
+                            : undefined
+                        }
+                      >
+                        {formatPriceOffered(row.lastUnitPrice)}
+                      </td>
+
+                      {/* H: Currency */}
+                      <td
+                        className={`w-[84px] min-w-[84px] max-w-[84px] px-2 py-1.5 border-r ${tone.borderColor} font-mono text-center text-slate-800 whitespace-nowrap truncate`}
+                        title={row.currency}
+                      >
+                        {row.currency}
+                      </td>
+
+                      {/* I: Date Offered (DD/MM/YYYY) */}
+                      <td
+                        className={`w-[106px] min-w-[106px] max-w-[106px] px-2.5 py-1.5 border-r ${tone.borderColor} font-mono tabular-nums text-right text-slate-800 whitespace-nowrap`}
+                        title={row.dateOffered}
+                      >
+                        {row.dateOffered}
+                      </td>
+
+                      {/* J+: Monthly Sum of Column I (click to inspect source Excel rows) */}
                       {visibleMonths.map((m) => {
                         const qty = row.monthlyQty[m.key] ?? 0;
                         return (
@@ -648,6 +732,9 @@ export const MonthlySplitTable: React.FC<MonthlySplitTableProps> = ({
                     <td className="px-3 py-2 border-r border-slate-300 text-slate-600 font-mono tabular-nums whitespace-nowrap">
                       {rows.length.toLocaleString()} rows
                     </td>
+                    <td className="px-3 py-2 border-r border-slate-300" />
+                    <td className="px-3 py-2 border-r border-slate-300" />
+                    <td className="px-3 py-2 border-r border-slate-300" />
                     <td className="px-3 py-2 border-r border-slate-300" />
                     <td className="px-3 py-2 border-r border-slate-300" />
                     <td className="px-3 py-2 border-r border-slate-300" />

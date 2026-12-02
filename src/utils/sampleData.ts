@@ -236,8 +236,8 @@ const HEADER_ROW: unknown[] = [
   'SKU Packing',
   'Qty Ordered',
   'Unit Price',
-  'Currency',
   'Status',
+  'Currency',
   'Destination',
 ];
 
@@ -266,8 +266,8 @@ export function generateSampleRawAoA(): unknown[][] {
           item.skuPacking,
           totalMonthQty,
           item.unitPrice,
-          'USD',
           'Shipped',
+          'USD',
           item.destination,
         ],
       });

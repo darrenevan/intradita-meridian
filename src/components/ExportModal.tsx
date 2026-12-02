@@ -96,7 +96,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   Excel Workbook (.xlsx)
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                  Exports Columns A–F (Customer, Consignee, Port, Priority, Barcode, Product Full Name), your filtered month columns, and Monthly Average Ordered
+                  Exports Columns A–I (Customer, Consignee, Port, Priority, Barcode, Product Full Name, Last Price Offered, Currency, Date Offered), your filtered month columns, and Monthly Average Ordered
                   {colorCodeEnabled ? ' with priority row colors applied.' : '.'}
                 </p>
               </div>

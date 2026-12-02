@@ -105,7 +105,12 @@ export const CellAuditModal: React.FC<CellAuditModalProps> = ({
                     {t.qty.toLocaleString()}
                   </td>
                   <td className="px-4 py-2 text-right text-slate-600 whitespace-nowrap">
-                    {t.unitPrice !== null ? Number(t.unitPrice.toFixed(2)) : ''}
+                    {t.unitPrice !== null
+                      ? `${t.unitPrice.toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 4,
+                        })}${t.currency ? ` ${t.currency}` : ''}`
+                      : ''}
                   </td>
                   <td className="px-4 py-2 font-sans text-slate-700 truncate max-w-[160px]">
                     {t.destination}

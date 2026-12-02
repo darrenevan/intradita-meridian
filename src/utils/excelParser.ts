@@ -24,7 +24,8 @@ import {
  * H (7): SKU Packing
  * I (8): Qty ordered in that transaction
  * J (9): Unit price of the item
- * M (12): Destination of the order
+ * L (11): Currency
+ * M (12): Destination / Port of the order
  */
 const COL_A = 0;
 const COL_B_DATE = 1;
@@ -35,9 +36,17 @@ const COL_G_PRODUCT = 6;
 const COL_H_PACKING = 7;
 const COL_I_QTY = 8;
 const COL_J_UNIT_PRICE = 9;
+const COL_L_CURRENCY = 11;
 const COL_M_DESTINATION = 12;
 
 const MAX_RELEVANT_COL = 12;
+
+function formatIsoToDDMMYYYY(iso: string | null): string {
+  if (!iso) return '';
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return '';
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
 
 const FULL_MONTH_NAMES = [
   'January',
@@ -487,10 +496,26 @@ export function applyProductMerges(
       productFullName: m.productFullName,
     }));
 
-    const fallbackPrice =
-      primary.lastUnitPrice ??
-      members.find((m) => m.lastUnitPrice !== null)?.lastUnitPrice ??
-      null;
+    // Pick the most recent price offered across all merged members
+    let latestPricedMember: OutputTableRow | null = null;
+    for (const m of members) {
+      if (m.lastUnitPrice === null) continue;
+      if (
+        !latestPricedMember ||
+        (m.lastPriceDateISO ?? '') > (latestPricedMember.lastPriceDateISO ?? '') ||
+        ((m.lastPriceDateISO ?? '') === (latestPricedMember.lastPriceDateISO ?? '') &&
+          m.rowKey === primary.rowKey)
+      ) {
+        latestPricedMember = m;
+      }
+    }
+
+    const resolvedCurrency =
+      latestPricedMember?.currency ||
+      primary.currency ||
+      members.find((m) => Boolean(m.currency))?.currency ||
+      '';
+    const resolvedPriceDateISO = latestPricedMember?.lastPriceDateISO ?? null;
 
     mergedRows.push({
       rowKey: `merge:${group.id}`,
@@ -501,7 +526,10 @@ export function applyProductMerges(
       barcode: group.targetBarcode.trim() || primary.barcode,
       productFullName:
         group.targetProductFullName.trim() || primary.productFullName,
-      lastUnitPrice: fallbackPrice,
+      lastUnitPrice: latestPricedMember?.lastUnitPrice ?? null,
+      currency: resolvedCurrency,
+      lastPriceDateISO: resolvedPriceDateISO,
+      dateOffered: formatIsoToDDMMYYYY(resolvedPriceDateISO),
       monthlyQty: combinedMonthlyQty,
       monthlyTransactions: combinedMonthlyTransactions,
       mergeGroupId: group.id,
@@ -560,7 +588,9 @@ export function buildMonthlySplitFromFixedColumns(
       barcode: string;
       productFullName: string;
       lastUnitPrice: number | null;
-      lastPriceDate: string | null;
+      lastPriceDateISO: string | null;
+      lastPriceCurrency: string;
+      fallbackCurrency: string;
       monthlyQty: Record<string, number>;
       monthlyTransactions: Record<string, ContributingTransaction[]>;
     }
@@ -638,6 +668,7 @@ export function buildMonthlySplitFromFixedColumns(
     const skuPacking = cleanCellText(cells[COL_H_PACKING]);
     const productFullName = [productName, skuPacking].filter(Boolean).join(' ').trim();
     const unitPrice = parseNumericCell(cells[COL_J_UNIT_PRICE]);
+    const currency = cleanCellText(cells[COL_L_CURRENCY]);
     const port = cleanCellText(cells[COL_M_DESTINATION]);
 
     const monthKey = `${parsedDate.year}-${String(parsedDate.month).padStart(2, '0')}`;
@@ -664,7 +695,9 @@ export function buildMonthlySplitFromFixedColumns(
         barcode,
         productFullName: productFullName || barcode,
         lastUnitPrice: null,
-        lastPriceDate: null,
+        lastPriceDateISO: null,
+        lastPriceCurrency: '',
+        fallbackCurrency: '',
         monthlyQty: {},
         monthlyTransactions: {},
       };
@@ -674,9 +707,18 @@ export function buildMonthlySplitFromFixedColumns(
     if (productFullName && (!group.productFullName || group.productFullName === barcode)) {
       group.productFullName = productFullName;
     }
-    if (unitPrice !== null && (!group.lastPriceDate || parsedDate.iso >= group.lastPriceDate)) {
+    if (currency) {
+      group.fallbackCurrency = currency;
+    }
+    if (
+      unitPrice !== null &&
+      (!group.lastPriceDateISO || parsedDate.iso >= group.lastPriceDateISO)
+    ) {
       group.lastUnitPrice = unitPrice;
-      group.lastPriceDate = parsedDate.iso;
+      group.lastPriceDateISO = parsedDate.iso;
+      if (currency) {
+        group.lastPriceCurrency = currency;
+      }
     }
 
     group.monthlyQty[monthKey] = (group.monthlyQty[monthKey] ?? 0) + qty;
@@ -690,6 +732,7 @@ export function buildMonthlySplitFromFixedColumns(
       dateFormatNote: parsedDate.formatNote,
       qty,
       unitPrice,
+      currency,
       destination: port,
       isHiddenInExcel: parsedRow.isHidden,
       sourceBarcode: barcode,
@@ -717,6 +760,9 @@ export function buildMonthlySplitFromFixedColumns(
     barcode: g.barcode,
     productFullName: g.productFullName,
     lastUnitPrice: g.lastUnitPrice,
+    currency: g.lastPriceCurrency || g.fallbackCurrency,
+    lastPriceDateISO: g.lastPriceDateISO,
+    dateOffered: formatIsoToDDMMYYYY(g.lastPriceDateISO),
     monthlyQty: g.monthlyQty,
     monthlyTransactions: g.monthlyTransactions,
   }));
